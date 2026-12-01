@@ -162,6 +162,14 @@ Report bugs and ideas on [GitHub Issues](https://github.com/Simpeltronic/Lootwri
 - **QuestieDB** (https://github.com/Questie/QuestieDB): item, mob, spawn and map data.
 - **Mob drop rates from CMaNGOS classic-db** (https://github.com/cmangos/classic-db, GPL-3.0): Classic 1.12 rates for normal mobs, shown when no better rate is known.
 
+### Thank you, first contributors
+
+These players shared their loot to build the drop rates (nicknames they chose):
+
+- Aedwyr Bleakwind
+
+Want to be listed? Share your loot with `/if share` and add a nickname. Leave it empty to stay anonymous. (The list shows the first 10; everyone is still thanked in the addon's Options.)
+
 Lootwright is free software under the GPL-3.0 licence.
 
 ---
