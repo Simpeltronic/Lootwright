@@ -21,6 +21,7 @@ import gzip
 import json
 import math
 import pathlib
+import os
 import re
 import sys
 
@@ -452,7 +453,7 @@ def main():
     # a faker claiming 100% where two players saw ~10% is left out; the honest pair still counts
     fake = build_community({"1": {"6": {"by": {"a": acc(30, i4=3), "b": acc(30, i4=4), "c": acc(25, i4=25)}}}})
     assert fake == {4: "6:7:60"}, fake
-    src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SRC)
+    src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("FOREVERDB_DATA", DEFAULT_SRC))
     credit, recipes = read_assignment(src / "Recipes.lua", "recipes")
     _, loot = read_assignment(src / "Loot.lua", "lootDB")
     _, meta = read_assignment(src / "Meta.lua", "meta")

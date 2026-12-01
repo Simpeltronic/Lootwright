@@ -2,6 +2,15 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
+## 0.15.4, 1 December 2026
+
+### New
+
+### Changed
+- **Updated drop rates from players:** 55 items on 8 mobs now have rates measured in Forever, from the shared loot of 6 players. Thank you!
+
+### Fixed
+
 ## 0.15.3, 28 November 2026
 
 ### Changed
