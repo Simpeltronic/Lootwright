@@ -792,8 +792,21 @@ end
 -- Item tooltip line: "Drops from: A 45.0%, B 30.0%, C +12 more"
 ----------------------------------------------------------------------
 local tipCache = {} -- [itemId] = text, or false when no mobs drop it
+local tipZone -- the zone the cached texts were made for: mobs in your zone are listed first
+
+-- Mobs in your zone first (like the window), then the usual order.
+local function compareHere(zone)
+    return function(a, b)
+        local ia, ib = a.zone == zone, b.zone == zone
+        if ia ~= ib then return ia end
+        return ns.SortByRate(a, b)
+    end
+end
 
 local function tooltipText(itemId)
+    local zone = GetRealZoneText()
+    if zone == "" then zone = nil end
+    if zone ~= tipZone then wipe(tipCache); tipZone = zone end -- zone changed: the order changes
     if tipCache[itemId] ~= nil then return tipCache[itemId] end
     local ok, src = pcall(ns.Data.GetSources, itemId)
     if not ok then return nil end -- don't cache errors
@@ -801,7 +814,7 @@ local function tooltipText(itemId)
     for _, m in ipairs(src.mobs) do
         if passesFilters(m) then mobs[#mobs + 1] = m end
     end
-    table.sort(mobs, ns.SortByRate)
+    table.sort(mobs, zone and compareHere(zone) or ns.SortByRate)
     local parts = {}
     for i = 1, math.min(3, #mobs) do
         local m = mobs[i]
