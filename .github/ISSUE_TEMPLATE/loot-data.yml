@@ -9,7 +9,7 @@ body:
         Thank you for sharing! In game, type `/if share`, click the long text, press Ctrl+C and paste it below.
         It holds only mob and item IDs with counts, the game build and a random share ID. No names or positions.
         Sharing again later is fine: only your latest share is used.
-        Shares from Lootwright versions older than 0.15.2 are not used (they could include loot counted in a group): please update the addon first.
+        Shares from Lootwright versions older than 0.16.0 are not used (they could include loot counted in a group): please update the addon first.
 
         **Open data:** shared counts are published as open data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so anyone (other addons, websites, ForeverDB) may use them if they credit Lootwright.
   - type: textarea

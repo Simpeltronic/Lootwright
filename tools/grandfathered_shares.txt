@@ -1,4 +1,4 @@
-# Shares from addons older than 0.15.2 that were already approved when 0.16.0 began rejecting new ones.
+# Shares from addons older than 0.16.0 that were already approved when 0.16.0 began rejecting new ones.
 # One per line: digest of the exact share text, then a note. Only these exact shares are kept; a newer share from
 # the same player (even from an old addon) is not. Do not add lines for new shares.
 b35d741c29b4bf05  9dfab92c addon 0.9.0, 3 corpses
@@ -8,9 +8,18 @@ b35d741c29b4bf05  9dfab92c addon 0.9.0, 3 corpses
 a242ffbf0be6ca42  b75c41a1 addon 0.15.0, 147 corpses
 892c90b95f738338  b75c41a1 addon 0.15.0, 255 corpses
 aed0ba2fdce6659b  b75c41a1 addon 0.15.0, 446 corpses
+ff9d03e27ce79843  9dfab92c addon 0.15.2, 105 corpses
+1d602ff6903e50f9  a6b39b5e addon 0.15.2, 192 corpses
+b6519d585cd8a176  9dfab92c addon 0.15.2, 208 corpses
 e2bd12bdd93cb6b1  b75c41a1 addon 0.15.0, 545 corpses
 b0babf39e033432b  b75c41a1 addon 0.15.0, 660 corpses
 c3e39cc75d7f3c69  b75c41a1 addon 0.15.0, 795 corpses
 fbb9b3a134c23fb2  b75c41a1 addon 0.15.0, 920 corpses
+16323e9528c33607  a6b39b5e addon 0.15.2, 269 corpses
+ec18e192b359c6b3  a6b39b5e addon 0.15.2, 292 corpses
 c0768eb8eeb0c900  b75c41a1 addon 0.15.0, 1204 corpses
+e3c1d485ad6e89b6  9c2cae5d addon 0.15.3, 53 corpses
 43d6c4f1539cf6c8  b75c41a1 addon 0.15.0, 1555 corpses
+10e4a7a798cebfcc  a6b39b5e addon 0.15.3, 422 corpses
+81e381aa67f67f61  924a1f9f addon 0.15.3, 1274 corpses
+3cb629940d10b8cf  a6b39b5e addon 0.15.3, 633 corpses

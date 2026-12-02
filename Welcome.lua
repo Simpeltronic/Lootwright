@@ -185,10 +185,17 @@ end)
 function Welcome.OnLogin()
     -- A little after login, so the window doesn't fight the loading screen.
     C_Timer.After(3, function()
+        if ns.Loot then ns.Loot.Migrate() end
         if not LootwrightDB.welcomed then Welcome.Show() return end
         if LootwrightDB.recordLoot == true and ns.Loot then
-            ns.say("Thank you for helping build real Forever drop rates: " .. ns.Loot.Total()
-                .. " corpses counted so far. " .. SHARE_LINK .. " (or /if share) sends them in.")
+            ns.Loot.Migrate()
+            if ns.Loot.Total() == 0 and ns.Loot.HasLegacy() then
+                ns.say("Lootwright counts loot for sharing again from 0.16.0 on. Your older counts stay on your PC for your own "
+                    .. "rates, but they may include group loot, so they aren't shared.")
+            else
+                ns.say("Thank you for helping build real Forever drop rates: " .. ns.Loot.Total()
+                    .. " corpses counted so far. " .. SHARE_LINK .. " (or /if share) sends them in.")
+            end
         end
         remind(true)
         ready = true

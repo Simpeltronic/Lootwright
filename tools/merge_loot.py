@@ -59,7 +59,7 @@ def digest(raw):
 
 
 def usable(text, allowed):
-    """Like parse, but leaves out shares from addons older than 0.15.2 (group loot), unless their exact text
+    """Like parse, but leaves out shares from addons older than 0.16.0 (may hold group loot), unless their exact text
     was already approved when this rule began (its digest is in grandfathered_shares.txt)."""
     raws = [m.group(0) for m in SHARE.finditer(text.replace("\n", "").replace("\r", ""))]
     for raw, share in zip(raws, parse(text)):
@@ -179,17 +179,18 @@ def from_form():
     return from_form_text(FORM.read_text(encoding="utf-8-sig")) if FORM.exists() else ([], [], {})
 
 
-CLEAN_FROM = (0, 15, 2)  # first addon version that pauses loot counting in a group
+CLEAN_FROM = (0, 16, 0)  # first addon version that shares only counts recorded with loot counting paused in a group
 
 
 def old_note(version):
-    """Warning text when a share comes from an addon older than CLEAN_FROM. A share holds all of a
-    player's counts, so even an updated player may still carry old group counts: you decide per share."""
+    """Warning text when a share comes from an addon older than CLEAN_FROM. Before 0.16.0 a share held all of a
+    player's counts, including ones recorded in a group (0.15.2 only paused new counting). From 0.16.0 the addon keeps
+    older counts apart and shares only counts recorded since."""
     try:
         v = tuple(int(x) for x in version.split("."))
     except ValueError:
         v = (0,)
-    return "" if v >= CLEAN_FROM else f" [addon {version}: older than 0.15.2, group loot: rejected]"
+    return "" if v >= CLEAN_FROM else f" [addon {version}: older than 0.16.0, may include group loot: rejected]"
 
 
 def show_form_waiting(waiting, approved):
@@ -228,7 +229,7 @@ def self_check():
     s = "!LW:1!0.9.1;1.60.1;0a1b2c3d;3240:20:3:5128=9,5470=2;99:5:5:;7:1:0:1=9!End:LW!"
     (_, build, sid, mobs), = parse(s)
     assert build == "1.60.1" and sid == "0a1b2c3d", (build, sid)
-    assert old_note("0.15.2") == "" and old_note("0.16.0") == "" and old_note("0.14.0") and old_note("x") and old_note("0.9.1")
+    assert old_note("0.16.0") == "" and old_note("0.17.1") == "" and old_note("0.15.5") and old_note("0.14.0") and old_note("x") and old_note("0.9.1")
     assert mobs == {3240: {"n": 20, "e": 3, "items": {5128: 9, 5470: 2}}, 99: {"n": 5, "e": 5, "items": {}}}, mobs
     sheet = f'Timestamp,Share,OK\n2026-11-25,"{s}",x\n2026-11-26,"{s}",\nnoise,hello,x\n'
     ok, wait, _ = from_form_text(sheet)
@@ -242,7 +243,7 @@ def self_check():
     two = f'Timestamp,Share,OK\n1,"{s} {s.replace("0a1b2c3d", "ffffffff")}",x\n'
     assert len(list(parse(from_form_text(two)[0][0][1]))) == 1  # a row with two blocks counts once
     assert len(list(usable(s, set()))) == 0 and len(list(usable(s, {digest(s)}))) == 1  # old version: only if grandfathered
-    assert len(list(usable(s.replace("0.9.1", "0.15.2"), set()))) == 1
+    assert len(list(usable(s.replace("0.9.1", "0.16.0"), set()))) == 1
     old = {3240: {"n": 5, "e": 0, "items": {5128: 1}}}
     merged, players = merge([("1.60.1", "a", old), ("1.60.1", "a", mobs), ("1.60.1", "b", old)])
     assert players == 2 and merged["1.60.1"][3240] == {"n": 25, "e": 3, "items": {5128: 10, 5470: 2},
@@ -264,7 +265,7 @@ def main():
     # to the owner, so the later form share replaces it instead of adding up. Other accounts' share IDs
     # are never linked to a form row (the ID is chosen by the poster and public in the issue).
     owner = {sid: who for who, text in texts if who == OWNER for _, _, sid, _ in parse(text)}
-    # New shares from addons older than 0.15.2 may hold loot counted in a group (rates too high): not merged.
+    # New shares from addons older than 0.16.0 may hold loot counted in a group (rates too high): not merged.
     # Ones approved before the rule began stay (tools/grandfathered_shares.txt).
     allowed = grandfathered()
     shares = [(build, who or owner.get(sid, sid), mobs) for who, text in texts
@@ -281,7 +282,7 @@ def main():
     olds = sorted({f"{who or sid} ({version})" for who, text in texts for version, _, sid, _ in parse(text)
                    if old_note(version) and (version, sid) not in {(v, i) for v, _, i, _ in usable(text, allowed)}})
     if olds:
-        print("REJECTED approved shares from addons older than 0.15.2 (new since the rule began; may include group loot): " + ", ".join(olds))
+        print("REJECTED approved shares from addons older than 0.16.0 (new since the rule began; may include group loot): " + ", ".join(olds))
     names = sorted({n for n in nicks.values() if n}, key=str.lower)
     if len(sys.argv) == 1:  # only a full merge knows every approved player
         CREDITS.write_text("# Thank you\n\nPlayers who shared their loot to build Lootwright's drop rates "

@@ -1,5 +1,9 @@
 -- Lootwright Loot.lua: records your own loot, so Lootwright can show drop rates measured by you.
--- LootwrightDB.loot = { since = game build, mobs = { [npcId] = { n = corpses, e = empty ones, [itemId] = corpses it was on } } }
+-- LootwrightDB.loot = { since = game build, clean = 1, mobs = { [npcId] = { n = corpses, e = empty ones, [itemId] = corpses it was on } },
+--                       legacy = { same shape } }
+-- mobs holds only counts recorded since 0.16.0 (loot counting pauses in a group): the only ones /if share sends.
+-- legacy holds the counts from before that, which may include loot counted in a group (rates too high). They stay
+-- on your PC for your own rates (Loot.Get, Loot.MobsWith) and are never shared.
 -- n counts looted corpses plus empty kills: when your target dies (your tap) and CanLootUnit says it has
 -- no loot, it counts as an empty corpse. Nothing is recorded while you're in a group (shared loot rules
 -- would make rates too high). Kills with loot you never take don't count at all. Kills that weren't
@@ -22,13 +26,35 @@ local function plain(v)
     return v
 end
 
+-- Counts saved before 0.16.0 (no clean marker) move to l.legacy once; nothing is deleted.
+local function migrate(l)
+    if l.clean ~= 1 then
+        l.legacy, l.mobs, l.clean, l.sharedN = l.mobs or {}, {}, 1, 0
+    end
+    return l
+end
+
 local function db()
     local l = LootwrightDB.loot
     if type(l) ~= "table" then
-        l = { since = (GetBuildInfo()), mobs = {} }
+        l = { since = (GetBuildInfo()), mobs = {}, clean = 1 }
         LootwrightDB.loot = l
     end
-    return l
+    return migrate(l)
+end
+
+-- The saved counts if there are any (migrated), else nil. Never creates them.
+local function existing()
+    local l = LootwrightDB.loot
+    return type(l) == "table" and migrate(l) or nil
+end
+
+function Loot.Migrate() existing() end
+
+-- true when older counts (from before 0.16.0) are kept apart from the ones that can be shared.
+function Loot.HasLegacy()
+    local l = existing()
+    return l ~= nil and next(l.legacy or {}) ~= nil
 end
 
 -- NPC ID from a creature GUID ("Creature-0-[server]-[instance]-[zone]-[npcId]-[spawn]"), else nil.
@@ -209,19 +235,27 @@ function Loot.IsQuestItem(itemId)
 end
 
 -- Your count for one mob and item: corpses it was on, looted corpses. nil when you've looted none.
+-- Counts from before 0.16.0 (legacy) are added: they're your own, just not shared.
 function Loot.Get(npcId, itemId)
-    local l = LootwrightDB.loot
-    local m = type(l) == "table" and l.mobs and l.mobs[npcId]
-    if not m or not m.n or m.n == 0 then return nil end
-    return m[itemId] or 0, m.n
+    local l = existing()
+    if not l then return nil end
+    local k, n = 0, 0
+    for _, t in ipairs({ l.mobs or {}, l.legacy or {} }) do
+        local m = t[npcId]
+        if m then n, k = n + (m.n or 0), k + (m[itemId] or 0) end
+    end
+    if n == 0 then return nil end
+    return k, n
 end
 
 -- NPC IDs whose looted corpses had this item at least once: { [npcId] = true }.
 function Loot.MobsWith(itemId)
     local out = {}
-    local l = LootwrightDB.loot
-    for npcId, m in pairs(type(l) == "table" and l.mobs or {}) do
-        if (m[itemId] or 0) > 0 then out[npcId] = true end
+    local l = existing()
+    for _, t in ipairs(l and { l.mobs or {}, l.legacy or {} } or {}) do
+        for npcId, m in pairs(t) do
+            if (m[itemId] or 0) > 0 then out[npcId] = true end
+        end
     end
     return out
 end
@@ -350,11 +384,11 @@ local function buildExport()
     f.info:SetPoint("TOPLEFT", f.url, "BOTTOMLEFT", -6, -12)
 end
 
--- All corpses counted so far (looted and empty), for the share reminder.
+-- Corpses counted since 0.16.0 (looted and empty): the ones a share holds, for the share reminder.
 function Loot.Total()
     local n = 0
-    local l = LootwrightDB.loot
-    for _, m in pairs(type(l) == "table" and l.mobs or {}) do n = n + (m.n or 0) end
+    local l = existing()
+    for _, m in pairs(l and l.mobs or {}) do n = n + (m.n or 0) end
     return n
 end
 
@@ -362,9 +396,14 @@ function Loot.ShowExport()
     if not exportFrame then buildExport() end
     db().sharedN = Loot.Total() -- the share reminder counts from here
     local s, kinds = Loot.ExportString()
+    if kinds == 0 then
+        ns.say("Nothing to share yet. Loot counting for sharing restarted in 0.16.0: older counts stay on your PC "
+            .. "for your own rates, but may include group loot, so they aren't shared.")
+        return
+    end
     exportFrame.data:SetFixed(s)
     exportFrame.url:SetFixed(SHARE_URL)
-    exportFrame.info:SetText(string.format("%d mob kinds, %d characters. Share again later: it always holds all your counts.", kinds, #s))
+    exportFrame.info:SetText(string.format("%d mob kinds, %d characters. Share again later: it always holds all your shareable counts.", kinds, #s))
     exportFrame:Show()
     exportFrame.data:SetFocus()
 end
@@ -384,15 +423,13 @@ function Loot.Command(arg)
         return
     end
     local l = db()
-    local kinds, corpses, enough = 0, 0, 0
+    local kinds, corpses, empty, old = 0, 0, 0, 0
     for _, m in pairs(l.mobs) do
-        kinds, corpses = kinds + 1, corpses + (m.n or 0)
-        if (m.n or 0) >= MIN_CORPSES then enough = enough + 1 end
+        kinds, corpses, empty = kinds + 1, corpses + (m.n or 0), empty + (m.e or 0)
     end
-    local empty = 0
-    for _, m in pairs(l.mobs) do empty = empty + (m.e or 0) end
-    ns.say(string.format("Your loot: %d corpses (%d of them empty kills) from %d mob kinds since build %s; %d kinds with %d+ corpses. Recording is %s.",
-        corpses, empty, kinds, tostring(l.since), enough, MIN_CORPSES, LootwrightDB.recordLoot == true and "on" or "off (opt in with /if welcome or in /if options)"))
+    for _, m in pairs(l.legacy or {}) do old = old + (m.n or 0) end
+    ns.say(string.format("Your loot: %d corpses (%d of them empty kills) from %d mob kinds that /if share sends; %d older corpses from before 0.16.0 stay on your PC (they may include group loot) and still count for your own rates. Recording is %s.",
+        corpses, empty, kinds, old, LootwrightDB.recordLoot == true and "on" or "off (opt in with /if welcome or in /if options)"))
 end
 
 local f = CreateFrame("Frame")
