@@ -9,7 +9,7 @@ Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest firs
 
 ### Changed
 - **Item tooltips list the mobs in your zone first,** like the window does, so hovering an item in your bags shows what drops it nearby.
-- **Sharing keeps your older counts apart:** loot counted before 0.15.2 (and some counted before you updated) may include loot from groups, which made drop rates too high. Your older counts stay on your PC and still count for your own rates, but `/if share` now sends only counts recorded from this version on, so your next share starts small. New shares from versions before 0.16.0 are left out of the drop rates from players; shares already approved stay. If you have an older version, please update before you share. Counts you recorded before 0.15.2 are still in your data and in the next share, so they may still be a little high.
+- **Sharing keeps your older counts apart:** loot counted before 0.15.2 (and some counted before you updated) may include loot from groups, which made drop rates too high. Your older counts stay on your PC and still count for your own rates, but `/if share` now sends only counts recorded from this version on, so your next share starts small. New shares from versions before 0.16.0 are left out of the drop rates from players; shares already approved stay. If you have an older version, please update before you share.
 
 ### Fixed
 - **Tortoises, crabs and other critters are no longer hidden:** the game's data calls these animals "friendly", so the Friendly filter hid them even when they drop the item (Sparkleshell Tortoise for Turtle Meat). A mob now stays visible when drop-rate data, shared loot or your own loot shows it dropping the item.
