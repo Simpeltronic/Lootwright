@@ -2,7 +2,7 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
-## 0.16.0, not released yet
+## 0.16.0, 2 December 2026
 
 ### New
 - **The window opens in combat:** Lootwright's window (and the Farm tab, Professions tab and tracker rows) no longer closes or refuses to open when a fight starts. Map pins, waypoints and changing farm goals still wait until combat ends.
