@@ -167,7 +167,7 @@ def old_note(version):
         v = tuple(int(x) for x in version.split("."))
     except ValueError:
         v = (0,)
-    return "" if v >= CLEAN_FROM else f" [addon {version}: older than 0.15.2, may include group loot]"
+    return "" if v >= CLEAN_FROM else f" [addon {version}: older than 0.15.2, group loot: rejected]"
 
 
 def show_form_waiting(waiting, approved):
@@ -240,7 +240,9 @@ def main():
     # to the owner, so the later form share replaces it instead of adding up. Other accounts' share IDs
     # are never linked to a form row (the ID is chosen by the poster and public in the issue).
     owner = {sid: who for who, text in texts if who == OWNER for _, _, sid, _ in parse(text)}
-    shares = [(build, who or owner.get(sid, sid), mobs) for who, text in texts for _, build, sid, mobs in parse(text)]
+    # Shares from addons older than 0.15.2 may hold loot counted in a group (rates too high): never merged.
+    shares = [(build, who or owner.get(sid, sid), mobs) for who, text in texts
+              for version, build, sid, mobs in parse(text) if not old_note(version)]
     merged, players = merge(shares)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(merged, indent=1, sort_keys=True), encoding="utf-8")
@@ -251,8 +253,8 @@ def main():
     print(f"{len(shares)} shares from {players} players -> {OUT.relative_to(OUT.parent.parent.parent)}")
     print("Contributors: " + ", ".join(sorted({w for w, _ in texts if w})))
     olds = sorted({f"{who or sid} ({version})" for who, text in texts for version, _, sid, _ in parse(text) if old_note(version)})
-    if olds:  # already approved: your call, e.g. trusted solo players are fine
-        print("Approved shares from addons older than 0.15.2 (may include group loot): " + ", ".join(olds))
+    if olds:
+        print("REJECTED approved shares from addons older than 0.15.2 (may include group loot): " + ", ".join(olds))
     names = sorted({n for n in nicks.values() if n}, key=str.lower)
     if len(sys.argv) == 1:  # only a full merge knows every approved player
         CREDITS.write_text("# Thank you\n\nPlayers who shared their loot to build Lootwright's drop rates "

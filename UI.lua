@@ -1,5 +1,6 @@
 -- Lootwright UI.lua: search window. Left: search box + item list. Right: sources of the selected item.
--- Works only with the plain tables from Data.GetSources. Out of combat only.
+-- Works only with the plain tables from Data.GetSources. The window itself works in combat (plain frames, static data);
+-- map pins and farm goals still refuse in combat (Map.lua, FarmPopup.lua).
 
 local _, ns = ...
 local UI = {}
@@ -785,9 +786,6 @@ local function build()
     if ChatFrameUtil and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", onInsertLink) end
     if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink", onInsertLink) end
 
-    -- Keep the window out of combat.
-    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
-    frame:SetScript("OnEvent", function(self) self:Hide() end)
 end
 
 ----------------------------------------------------------------------
@@ -829,7 +827,6 @@ end
 
 -- Shows one tab ("search", "prof" or "farm") and remembers it. Opens the window if needed.
 function UI.ShowTab(key)
-    if InCombatLockdown() then ns.say("The window can't be opened in combat."); return end
     if not frame then build() end
     if not pages[key] or (key == "prof" and not ns.ProfUI) then key = "search" end
     for k, pg in pairs(pages) do pg:SetShown(k == key) end
@@ -843,7 +840,6 @@ end
 
 -- Switches to the Search tab on one item (used by the Professions and Farm tabs).
 function UI.ShowItem(itemId)
-    if InCombatLockdown() then return end
     UI.ShowTab("search")
     searchBox:ClearFocus()
     local name = ns.Data.ItemName(itemId) or ""

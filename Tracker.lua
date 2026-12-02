@@ -62,7 +62,7 @@ local function makeRow(i)
     r.bankFill:SetPoint("TOP", r.fill)
     r.bankFill:SetPoint("BOTTOM", r.fill)
     r:SetScript("OnClick", function(self)
-        if self.itemId and not InCombatLockdown() then ns.UI.ShowItem(self.itemId) end
+        if self.itemId then ns.UI.ShowItem(self.itemId) end
     end)
     r:SetScript("OnEnter", function(self)
         if not self.itemId then return end
