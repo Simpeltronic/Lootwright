@@ -2,6 +2,15 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
+## 0.15.5, not released yet
+
+### New
+
+### Changed
+
+### Fixed
+- **Tortoises, crabs and other critters are no longer hidden:** the game's data calls these animals "friendly", so the Friendly filter hid them even when they drop the item (Sparkleshell Tortoise for Turtle Meat). A mob now stays visible when drop-rate data, shared loot or your own loot shows it dropping the item.
+
 ## 0.15.4, 1 December 2026
 
 ### New

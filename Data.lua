@@ -341,6 +341,14 @@ function Data.GetSources(itemId)
     end
 
     for _, row in ipairs(result.mobs) do applyOwnLoot(row, itemId) end
+    -- QuestieDB calls critters (tortoises, crabs) "friendly" because their faction is neutral, but they can be killed.
+    -- A loot table, shared loot or your own loot dropping the item proves the mob is killable, so the Friendly filter
+    -- must not hide it (only rows with no such evidence stay filtered).
+    for _, row in ipairs(result.mobs) do
+        local id = row.npcId
+        local own = ns.Loot and ns.Loot.Get(id, itemId)
+        if cm[id] or comm[id] or boss[id] or (own or 0) > 0 then row.friendly = nil end
+    end
 
     local objs = L.Item.objectDrops(itemId)
     if type(objs) == "table" then result.objects = #objs end
