@@ -8,7 +8,7 @@ Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest firs
 - **The window opens in combat:** Lootwright's window (and the Farm tab, Professions tab and tracker rows) no longer closes or refuses to open when a fight starts. Map pins, waypoints and changing farm goals still wait until combat ends.
 
 ### Changed
-- **Shares from older versions are no longer used:** loot shared from Lootwright versions before 0.15.2 may include loot counted while in a group, which made drop rates too high, so those shares are left out of the drop rates from players. If you shared with an older version, please update and share again. Counts you recorded before 0.15.2 are still in your data and in the next share, so they may still be a little high.
+- **New shares from older versions are no longer used:** loot shared from Lootwright versions before 0.15.2 may include loot counted while in a group, which made drop rates too high. From now on a new share from an older version is left out of the drop rates from players; shares already approved stay. If you have an older version, please update before you share. Counts you recorded before 0.15.2 are still in your data and in the next share, so they may still be a little high.
 
 ### Fixed
 - **Tortoises, crabs and other critters are no longer hidden:** the game's data calls these animals "friendly", so the Friendly filter hid them even when they drop the item (Sparkleshell Tortoise for Turtle Meat). A mob now stays visible when drop-rate data, shared loot or your own loot shows it dropping the item.
