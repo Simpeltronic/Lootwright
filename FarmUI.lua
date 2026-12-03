@@ -114,6 +114,7 @@ local function initRow(button, d)
             if banked > 0 then
                 GameTooltip:AddLine(banked .. " in your bank (not counted: take them out to use them)", 0.7, 0.7, 0.7)
             end
+            if row.id and ns.Alts then ns.Alts.AddTooltipLines(GameTooltip, row.id) end
             if row.id then GameTooltip:AddLine("Click: show where it drops (Search tab)", 0.2, 1, 0.6) end
             GameTooltip:Show()
         end)

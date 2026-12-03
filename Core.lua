@@ -226,7 +226,7 @@ SlashCmdList["LOOTWRIGHT"] = function(input)
 
     if input == "" then ns.UI.Toggle(); return end
     if lower == "help" then
-        say("/if  (window)  |  /if <item name>  |  /if #<id>  |  /if tooltip (toggle)  |  /if options  |  /if mini (farm tracker)  |  /if clear (map pins)  |  /if farmpins (toggle)  |  /if loot (your loot; loot debug, loot reset)  |  /if share (share your loot data)  |  /if welcome  |  /if prof  |  /if farm  |  /if status  |  /if raw item|npc <id>")
+        say("/if  (window)  |  /if <item name>  |  /if #<id>  |  /if tooltip (toggle)  |  /if options  |  /if mini (farm tracker)  |  /if clear (map pins)  |  /if farmpins (toggle)  |  /if loot (your loot; loot debug, loot reset)  |  /if share (share your loot data)  |  /if alts (your other characters' stock)  |  /if welcome  |  /if prof  |  /if farm  |  /if status  |  /if raw item|npc <id>")
         return
     end
     if lower == "prof" then
@@ -251,6 +251,8 @@ SlashCmdList["LOOTWRIGHT"] = function(input)
     if lower == "clear" then ns.Map.Clear(); say("Map pins cleared."); return end
     if lower == "export" or lower == "share" then ns.Loot.ShowExport(); return end
     if lower == "welcome" then ns.Welcome.Show(); return end
+    if lower == "bank" then ns.Alts.Probe(); return end
+    if lower == "alts" then ns.Alts.List(); return end
     if lower == "loot" or lower:match("^loot %a+$") then ns.Loot.Command(lower:match("^loot%s+(%a+)$")); return end
     if lower == "tooltip" then
         LootwrightDB.tooltip = LootwrightDB.tooltip == false -- nil (default) counts as on
