@@ -226,7 +226,7 @@ SlashCmdList["LOOTWRIGHT"] = function(input)
 
     if input == "" then ns.UI.Toggle(); return end
     if lower == "help" then
-        say("/if  (window)  |  /if <item name>  |  /if #<id>  |  /if tooltip (toggle)  |  /if options  |  /if mini (farm tracker)  |  /if clear (map pins)  |  /if farmpins (toggle)  |  /if loot (your loot; loot debug, loot reset)  |  /if share (share your loot data)  |  /if alts (your other characters' stock)  |  /if welcome  |  /if prof  |  /if farm  |  /if status  |  /if raw item|npc <id>")
+        say("/if  (window)  |  /if <item name>  |  /if #<id>  |  /if tooltip (toggle)  |  /if options  |  /if mini (farm tracker)  |  /if clear (map markers)  |  /if farmpins (toggle)  |  /if loot (your loot; loot debug, loot reset)  |  /if share (share your loot data)  |  /if alts (your other characters' stock)  |  /if welcome  |  /if mapstyle (pins or shaded areas)  |  /if sound (test the goal sound)  |  /if prof  |  /if farm  |  /if status  |  /if raw item|npc <id>")
         return
     end
     if lower == "prof" then
@@ -245,12 +245,14 @@ SlashCmdList["LOOTWRIGHT"] = function(input)
     if lower == "farmpins" then
         LootwrightDB.farmPins = LootwrightDB.farmPins == false -- nil (default) counts as on
         ns.Map.RefreshFarmPins(true)
-        say("Map pins for farm mobs: " .. (LootwrightDB.farmPins ~= false and "on" or "off"))
+        say("Map markers for farm mobs: " .. (LootwrightDB.farmPins ~= false and "on" or "off"))
         return
     end
-    if lower == "clear" then ns.Map.Clear(); say("Map pins cleared."); return end
+    if lower == "clear" then ns.Map.Clear(); say("Map markers cleared."); return end
     if lower == "export" or lower == "share" then ns.Loot.ShowExport(); return end
     if lower == "welcome" then ns.Welcome.Show(); return end
+    if lower == "sound" then ns.Farm.PlayDone(); return end
+    if lower == "mapstyle" then ns.Welcome.ShowMapStyle(); return end
     if lower == "bank" then ns.Alts.Probe(); return end
     if lower == "alts" then ns.Alts.List(); return end
     if lower == "loot" or lower:match("^loot %a+$") then ns.Loot.Command(lower:match("^loot%s+(%a+)$")); return end

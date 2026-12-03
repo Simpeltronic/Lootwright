@@ -107,7 +107,10 @@ local function buildWelcome()
         welcome:Hide()
     end)
     -- Closing without Done (x or Escape) still counts as seen; nothing is turned on.
-    welcome:SetScript("OnHide", function() LootwrightDB.welcomed = true end)
+    welcome:SetScript("OnHide", function()
+        LootwrightDB.welcomed = true
+        if LootwrightDB.mapStyleAsked == nil then LootwrightDB.mapStyleAsked = true end -- new players start with pins
+    end)
 end
 
 function Welcome.Show()
@@ -116,6 +119,49 @@ function Welcome.Show()
     trackerCB:SetChecked(LootwrightDB.tracker == true)
     lootCB:SetChecked(LootwrightDB.recordLoot == true)
     welcome:Show()
+end
+
+-- Map style: pins or shaded areas (once, LootwrightDB.mapStyleAsked; again with /if mapstyle) -----------
+-- Shown to players who already had the welcome window when areas arrived (0.17.0). New players get pins
+-- and can switch in Options. Closing it without a choice keeps pins.
+local style
+
+local function chooseStyle(area)
+    LootwrightDB.mapArea = area or nil -- nil = pins (the default)
+    LootwrightDB.mapStyleAsked = true
+    if ns.Map then ns.Map.Refresh(); ns.Map.RefreshFarmPins(true) end
+    ns.say("Map style: " .. (area and "shaded areas" or "pins") .. ". Change it any time in /if options.")
+    style:Hide()
+end
+
+local function buildStyle()
+    style = dialog("LootwrightMapStyle", 460, 258, "Pins or shaded areas?")
+    local intro = text(style, "GameFontHighlightSmall", 432)
+    intro:SetPoint("TOPLEFT", 14, -42)
+    intro:SetText("Lootwright can now show where mobs are as pins or as shaded areas, on the world map and the minimap. "
+        .. "Which do you prefer?")
+    local function column(x, tex, label, button)
+        local pic = style:CreateTexture(nil, "ARTWORK")
+        pic:SetTexture(tex)
+        pic:SetSize(204, 102)
+        pic:SetPoint("TOPLEFT", x, -86)
+        local l = text(style, "GameFontDisableSmall", 204)
+        l:SetPoint("TOPLEFT", pic, "BOTTOMLEFT", 0, -4)
+        l:SetText(label)
+        local b = T.Button(style, button, 204, 22)
+        b:SetPoint("BOTTOMLEFT", style, "BOTTOMLEFT", x, 14) -- same height in both columns
+        return b
+    end
+    column(14, T.MEDIA .. "style_pins", "Pins on every spawn.", "Use pins"):SetScript("OnClick", function() chooseStyle(false) end)
+    column(242, T.MEDIA .. "style_area", "Shaded areas with the item's picture. Experimental.", "Use shaded areas (experimental)")
+        :SetScript("OnClick", function() chooseStyle(true) end)
+    style:SetScript("OnHide", function() LootwrightDB.mapStyleAsked = true end)
+end
+
+function Welcome.ShowMapStyle()
+    if InCombatLockdown() then ns.say("The map style window can't open in combat."); return end
+    if not style then buildStyle() end
+    style:Show()
 end
 
 -- Share reminder -----------------------------------------------------------------------------------
@@ -187,6 +233,7 @@ function Welcome.OnLogin()
     C_Timer.After(3, function()
         if ns.Loot then ns.Loot.Migrate() end
         if not LootwrightDB.welcomed then Welcome.Show() return end
+        if not LootwrightDB.mapStyleAsked and not InCombatLockdown() then Welcome.ShowMapStyle() end -- once, for players who updated
         if LootwrightDB.recordLoot == true and ns.Loot then
             ns.Loot.Migrate()
             if ns.Loot.Total() == 0 and ns.Loot.HasLegacy() then

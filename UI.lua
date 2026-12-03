@@ -677,7 +677,7 @@ local function build()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Farm list", 1, 1, 1)
         GameTooltip:AddLine("Choose how many you want. Mobs that drop it get a \"Farm:\" line on their "
-            .. "tooltip and a pin on the map until your bags hold that many.", 0.8, 0.8, 0.8, true)
+            .. "tooltip and a marker on the map until your bags hold that many.", 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
     farmButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -699,7 +699,7 @@ local function build()
     zoneBox:HookScript("OnEnterPressed", zoneBox.ClearFocus)
     T.StyleEditBox(zoneBox)
 
-    local clearPins = T.Button(page, "Clear pins", 76, 20)
+    local clearPins = T.Button(page, "Clear map", 76, 20)
     clearPins:SetPoint("LEFT", zoneBox, "RIGHT", 10, 0)
     clearPins:SetScript("OnClick", function() ns.Map.Clear() end)
 

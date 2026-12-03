@@ -194,8 +194,15 @@ local function notify()
     if ns.UI.OnFarmChanged then ns.UI.OnFarmChanged() end
 end
 
-local function announce(msg)
+-- "Job's done!" (the peon's line, file 558132 as used by PeonSounds-Forever); the game's quest-complete chime if the file won't play.
+function Farm.PlayDone()
+    local ok, played = pcall(PlaySoundFile, 558132, "Master")
+    if not (ok and played) and SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE then PlaySound(SOUNDKIT.IG_QUEST_LIST_COMPLETE, "Master") end
+end
+
+local function announce(msg, done)
     ns.say(msg)
+    if done and LootwrightDB.goalSound == true then Farm.PlayDone() end
     if UIErrorsFrame and LootwrightDB.farmAlerts ~= false then UIErrorsFrame:AddMessage(msg, 0.25, 1, 0.25) end
 end
 
@@ -239,7 +246,7 @@ local function checkGoals()
                 v.done = true -- stays (gold) until the player removes it
                 any = true
                 announce("Farm goal reached: " .. (ns.Data.ItemName(itemId) or ("item " .. itemId))
-                    .. " " .. n .. "/" .. v.goal .. ". Remove it on the Farm tab when you like.")
+                    .. " " .. n .. "/" .. v.goal .. ". Remove it on the Farm tab when you like.", true)
             end
         end
     end
@@ -248,7 +255,7 @@ local function checkGoals()
             r.done = true -- stays (gold) until the player removes it
             any = true
             announce("Recipe goal reached: " .. r.name .. " " .. have(r.itemId) .. "/" .. r.target
-                .. ". Remove it on the Farm tab when you like.")
+                .. ". Remove it on the Farm tab when you like.", true)
         end
     end
     if any then notify() end

@@ -5,7 +5,9 @@
 --   needed), kept up to date as the list and bags change. /if farmpins turns them off.
 -- Same mechanism as HereBeDragons-Pins (used by Questie on this client): a Lua-built pin pool
 -- registered in WorldMapFrame.pinPools plus a MapCanvas data provider. No XML template needed.
--- shortcut: world map only, no minimap pins; add them if players ask for pins while not looking at the map.
+-- With the option "Shaded areas instead of pins" the spawns are drawn as one shaded area instead of pins: spawns
+-- within AREA_YARDS of each other merge, like quest areas (Map.AreaCells: a grid of squares, one flat colour).
+-- MinimapPins.lua draws the same lists on the minimap.
 
 local _, ns = ...
 local Map = {}
@@ -23,9 +25,210 @@ local mobItem     -- the item searched when that mob was clicked (its icon goes 
 local farmPins = {} -- { { mapId, x, y, mob = { name, minLevel, maxLevel, farmItems } }, ... }
 local provider
 
-local pinMixin -- built on first use, once MapCanvasPinMixin is surely loaded
+Map.AREA_YARDS = 50 -- a spawn shades everything within this many yards; spawns closer than twice this merge
+local CELL_YARDS = 20    -- the shaded area is built from squares this wide
+local ICON_EVERY = 5       -- item pictures (3 x 3 squares = 60 yards) sit at least 5 squares (100 yards) apart
+
+-- The pin lists, for the minimap: the clicked mob's spawns, the farm spawns, and the clicked item.
+function Map.Lists() return pins, farmPins, mobItem end
+
+function Map.AreaMode() return LootwrightDB.mapArea == true end
+
+-- How many yards a map is wide and tall: the distance between its corners in world coordinates
+-- (a distance, so it doesn't matter which axis the game calls x). nil if the game can't say.
+local yardCache = {}
+function Map.MapYards(mapId)
+    local c = yardCache[mapId]
+    if c == nil then
+        local ok, w, h = pcall(function()
+            local function at(x, y)
+                local _, v = C_Map.GetWorldPosFromMapPos(mapId, CreateVector2D(x, y))
+                return v:GetXY()
+            end
+            local ax, ay = at(0, 0)
+            local bx, by = at(1, 0)
+            local cx, cy = at(0, 1)
+            return math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2), math.sqrt((cx - ax) ^ 2 + (cy - ay) ^ 2)
+        end)
+        c = (ok and w and h and w > 0 and h > 0) and { w, h } or false
+        yardCache[mapId] = c
+    end
+    if c then return c[1], c[2] end
+end
+
+-- The shaded area as squares: { { mapId, x, y (centre, 0..1), w, h (yards), farm = true/false, edge = true on the
+-- rim (drawn fainter, so the edge fades), src = the spawns shading it, icon/tc = its slice of the item picture }, ... }.
+-- icon = itemId and tc = its slice of the picture.
+-- Every square whose centre is within AREA_YARDS of a spawn, once, so overlapping spawns make one flat patch.
+local areaCache
+function Map.AreaCells()
+    if areaCache and areaCache.pins == pins and areaCache.farm == farmPins then return areaCache.cells end
+    local cells, seen = {}, {}
+    local function add(list, farm)
+        for _, p in ipairs(list) do
+            local w, h = Map.MapYards(p.mapId)
+            if w and #cells < 3000 then
+                local px, py = p.x * w, p.y * h
+                local r = Map.AREA_YARDS
+                for i = math.floor((px - r) / CELL_YARDS), math.floor((px + r) / CELL_YARDS) do
+                    for j = math.floor((py - r) / CELL_YARDS), math.floor((py + r) / CELL_YARDS) do
+                        local cx, cy = (i + 0.5) * CELL_YARDS, (j + 0.5) * CELL_YARDS
+                        local key = p.mapId .. ":" .. i .. ":" .. j .. (farm and "f" or "t")
+                        if (cx - px) ^ 2 + (cy - py) ^ 2 <= r * r then
+                            local c = seen[key]
+                            if not c then
+                                c = { mapId = p.mapId, x = cx / w, y = cy / h, w = CELL_YARDS, h = CELL_YARDS, farm = farm,
+                                    yardsW = w, yardsH = h, src = {}, i = i, j = j, cx = cx, cy = cy }
+                                seen[key] = c
+                                cells[#cells + 1] = c
+                            end
+                            c.src[#c.src + 1] = p -- the spawns that shade this square, for its tooltip and click
+                        end
+                    end
+                end
+            end
+        end
+    end
+    add(farmPins, true)
+    add(pins, false)
+    -- Rim squares, then item pictures: every square shows its own slice of the icon.
+    for _, c in ipairs(cells) do
+        local suffix = c.farm and "f" or "t"
+        for di = -1, 1 do
+            for dj = -1, 1 do
+                if not seen[c.mapId .. ":" .. (c.i + di) .. ":" .. (c.j + dj) .. suffix] then c.edge = true end
+            end
+        end
+    end
+    -- Depth: 1 on the rim, 2 one square in, and so on. The pictures go on the deepest squares (the darkest, most
+    -- solid part of the area), at least ICON_EVERY squares apart, so a thin bridge between areas never gets one.
+    local function at(c, di, dj) return seen[c.mapId .. ":" .. (c.i + di) .. ":" .. (c.j + dj) .. (c.farm and "f" or "t")] end
+    local queue, head = {}, 1
+    for _, c in ipairs(cells) do
+        if c.edge then c.depth = 1; queue[#queue + 1] = c end
+    end
+    while queue[head] do
+        local q = queue[head]
+        head = head + 1
+        for di = -1, 1 do
+            for dj = -1, 1 do
+                local n = at(q, di, dj)
+                if n and not n.depth then n.depth = q.depth + 1; queue[#queue + 1] = n end
+            end
+        end
+    end
+    -- Score = depth plus the depths around it: the middle of a flat core scores higher than its corner, so the
+    -- picture sits in the centre of the solid part.
+    for _, c in ipairs(cells) do
+        c.score = c.depth or 0
+        for di = -1, 1 do
+            for dj = -1, 1 do
+                local n = (di ~= 0 or dj ~= 0) and at(c, di, dj)
+                if n then c.score = c.score + (n.depth or 0) end
+            end
+        end
+    end
+    local function stamp(c, id) -- the 3 x 3 squares around c show the item picture (squares outside the area don't exist)
+        for da = -1, 1 do
+            for db = -1, 1 do
+                local q = at(c, da, db)
+                if q then
+                    local u, v, d = (da + 1) / 3, (db + 1) / 3, 1 / 3
+                    q.icon = id
+                    -- the icon's own border is trimmed (0.08..0.92)
+                    q.tc = { 0.08 + u * 0.84, 0.08 + (u + d) * 0.84, 0.08 + v * 0.84, 0.08 + (v + d) * 0.84 }
+                end
+            end
+        end
+    end
+    local function itemOf(c) return c.farm and c.src[1].itemId or mobItem end
+    local function byScore(x, y)
+        if x.score ~= y.score then return x.score > y.score end
+        return x.i * 100003 + x.j < y.i * 100003 + y.j -- same order every rebuild
+    end
+    local order, picks = {}, {}
+    for _, c in ipairs(cells) do
+        if c.depth and c.depth >= 2 then order[#order + 1] = c end -- depth 2 has all 8 neighbours, so a whole picture fits
+    end
+    table.sort(order, byScore)
+    for _, c in ipairs(order) do
+        local near
+        for _, p in ipairs(picks) do
+            if p.mapId == c.mapId and p.farm == c.farm and math.max(math.abs(p.i - c.i), math.abs(p.j - c.j)) < ICON_EVERY then
+                near = true
+                break
+            end
+        end
+        if itemOf(c) and not near then picks[#picks + 1] = c; stamp(c, itemOf(c)) end
+    end
+    -- A small area with no core (all rim) still gets one picture, cut off at its edge.
+    local byScoreAll = {}
+    for _, c in ipairs(cells) do byScoreAll[#byScoreAll + 1] = c end
+    table.sort(byScoreAll, byScore)
+    for _, c in ipairs(byScoreAll) do
+        if not c.comp then
+            local comp, q, h, has = {}, { c }, 1, false
+            c.comp = comp
+            while q[h] do
+                local x = q[h]
+                h = h + 1
+                has = has or x.icon ~= nil
+                for di = -1, 1 do
+                    for dj = -1, 1 do
+                        local n = at(x, di, dj)
+                        if n and not n.comp then n.comp = comp; q[#q + 1] = n end
+                    end
+                end
+            end
+            if not has and itemOf(c) then stamp(c, itemOf(c)) end -- c is the component's best-scoring square
+        end
+    end
+    areaCache = { pins = pins, farm = farmPins, cells = cells }
+    return cells
+end
 
 local missing  -- defined with the farm pins below; the tooltip uses it too
+
+-- Tooltip for a square of the shaded area: the mobs that shade it and the farm items they drop.
+function Map.AreaTooltip(owner, cell)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local names, seenName, ids, seenId = {}, {}, {}, {}
+    local function addMob(name, minLevel, maxLevel)
+        if name and not seenName[name] then
+            seenName[name] = true
+            names[#names + 1] = { name, minLevel, maxLevel }
+        end
+    end
+    for _, sp in ipairs(cell.src) do
+        local m = sp.mob or mob
+        if m then
+            if m.group then
+                for _, g in ipairs(m.group) do addMob(g.name, g.minLevel, g.maxLevel) end
+            else
+                addMob(m.name, m.minLevel, m.maxLevel)
+            end
+            for _, id in ipairs(m.farmIds or {}) do
+                if not seenId[id] then seenId[id] = true; ids[#ids + 1] = id end
+            end
+        end
+        if not sp.mob and mobItem and not seenId[mobItem] then seenId[mobItem] = true; ids[#ids + 1] = mobItem end
+    end
+    GameTooltip:AddLine(#names == 1 and names[1][1] or (#names .. " mobs here"))
+    for i, n in ipairs(names) do
+        if i > 8 then GameTooltip:AddLine("+" .. (#names - 8) .. " more", 0.7, 0.7, 0.7) break end
+        if #names > 1 then GameTooltip:AddDoubleLine(n[1], "L" .. ns.LevelText(n[2], n[3]), 1, 1, 1, 0.8, 0.8, 0.8) end
+    end
+    for _, id in ipairs(ids) do
+        local left = missing(id)
+        GameTooltip:AddLine("|T" .. (C_Item.GetItemIconByID(id) or FALLBACK_ICON) .. ":0|t " .. (ns.Data.ItemName(id) or ("item " .. id))
+            .. (left > 0 and ("  |cffaaaaaa(need " .. left .. ")|r") or ""), 0.25, 1, 0.25)
+    end
+    GameTooltip:AddLine("Click: set waypoint", 0.2, 1, 0.6)
+    GameTooltip:Show()
+end
+
+local pinMixin -- built on first use, once MapCanvasPinMixin is surely loaded
+
 
 local function setup()
     if provider then return true end
@@ -39,10 +242,42 @@ local function setup()
         self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
         self:SetScalingLimits(1, 1.0, 1.2)
     end
+    -- Area pins are as big as their yards on the map, so they grow with the zoom; pins keep their size.
+    local baseApplyScale = pinMixin.ApplyCurrentScale
+    function pinMixin:ApplyCurrentScale()
+        if self.area then self:SetScale(1) elseif baseApplyScale then baseApplyScale(self) end
+    end
     function pinMixin:OnAcquired(p, m)
         self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
         self:SetPosition(p.x, p.y)
         self.point, self.mob = p, m
+        self.area = p.yardsW ~= nil -- a square of the shaded area (Map.AreaCells)
+        self.blob:SetShown(self.area)
+        self.disc:SetShown(not self.area)
+        self.icon:SetShown(not self.area)
+        if self.area then
+            local canvas = WorldMapFrame:GetCanvas()
+            self:SetSize(p.w / p.yardsW * canvas:GetWidth(), p.h / p.yardsH * canvas:GetHeight()) -- exact size: overlaps would draw dark lines
+            local a = p.edge and 0.5 or 1 -- the rim is half as strong, so the edge fades out
+            if p.farm then self.blob:SetColorTexture(0.2, 0.21, 0.23, 0.55 * a) else self.blob:SetColorTexture(0.24, 0.21, 0.16, 0.55 * a) end
+            if self.mask and self.maskOn then self.icon:RemoveMaskTexture(self.mask); self.maskOn = false end -- a square slice, not a round icon
+            self.icon:SetShown(p.icon ~= nil)
+            if p.icon then
+                self.icon:ClearAllPoints()
+                self.icon:SetAllPoints(self)
+                self.icon:SetTexture(C_Item.GetItemIconByID(p.icon) or FALLBACK_ICON)
+                self.icon:SetTexCoord(p.tc[1], p.tc[2], p.tc[3], p.tc[4])
+                self.icon:SetAlpha(0.7 * a)
+            end
+            self.badge:Hide()
+            self.countText:Hide()
+            self:ApplyCurrentScale()
+            return
+        end
+        self:ApplyCurrentScale()
+        self.icon:SetAlpha(1)
+        self.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        if self.mask and not self.maskOn then self.icon:AddMaskTexture(self.mask); self.maskOn = true end
         -- Farm pins are smaller; a group shows how many spawns it holds. The item icon fills the
         -- disc underneath, the item icon on top (round, 40/64 of the pin; square 34/64 without a mask).
         local size = p.small and 12 or 14
@@ -70,11 +305,20 @@ local function setup()
     -- Click: set the game's own waypoint (arrow + distance) on this spawn.
     function pinMixin:OnMouseDown(button)
         if button ~= "LeftButton" or not self.point then return end
-        Map.SetWaypoint(self.point, self.mob)
+        local pt, m = self.point, self.mob
+        if self.area then -- a square of the shaded area: the waypoint goes to the nearest spawn that shades it
+            local cell, best = pt, nil
+            for _, sp in ipairs(cell.src) do
+                local d = (sp.x - cell.x) ^ 2 + (sp.y - cell.y) ^ 2
+                if not best or d < best then pt, m, best = sp, sp.mob or mob, d end
+            end
+        end
+        Map.SetWaypoint(pt, m)
     end
     function pinMixin:OnReleased() self.mob = nil end
     -- The map canvas owns OnEnter/OnLeave and calls these instead.
     function pinMixin:OnMouseEnter()
+        if self.area then return Map.AreaTooltip(self, self.point) end
         local m = self.mob
         if not m then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -111,10 +355,15 @@ local function setup()
     pool.createFunc = function()
         local f = CreateFrame("Frame", nil, WorldMapFrame:GetCanvas())
         f:SetSize(14, 14)
+        f.blob = f:CreateTexture(nil, "BACKGROUND")
+        f.blob:SetAllPoints()
+        if f.blob.SetSnapToPixelGrid then f.blob:SetSnapToPixelGrid(false); f.blob:SetTexelSnappingBias(0) end -- no seams between squares
+        f.blob:Hide()
         f.disc = f:CreateTexture(nil, "ARTWORK")
         f.disc:SetAllPoints()
         f.icon = f:CreateTexture(nil, "OVERLAY")
         f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- trim the icon's own border
+        if f.icon.SetSnapToPixelGrid then f.icon:SetSnapToPixelGrid(false); f.icon:SetTexelSnappingBias(0) end
         -- Round icon via a mask texture; if this client lacks masks, the icon stays square (smaller).
         if f.CreateMaskTexture then
             local ok, mask = pcall(f.CreateMaskTexture, f)
@@ -123,6 +372,7 @@ local function setup()
                 mask:SetAllPoints(f.icon)
                 f.icon:AddMaskTexture(mask)
                 f.mask = mask
+                f.maskOn = true
             end
         end
 
@@ -159,6 +409,12 @@ local function setup()
         self:RemoveAllData()
         if LootwrightDB.mapPins == false then return end -- hidden with the map checkbox or Options
         local mapId = self:GetMap():GetMapID()
+        if Map.AreaMode() then
+            for _, c in ipairs(Map.AreaCells()) do
+                if c.mapId == mapId then self:GetMap():AcquirePin(TEMPLATE, c) end
+            end
+            return
+        end
         for _, p in ipairs(pins) do
             if p.mapId == mapId then self:GetMap():AcquirePin(TEMPLATE, p, mob) end
         end
@@ -226,6 +482,12 @@ function Map.SetWaypoint(p, m)
         end)
     end
     ns.say(string.format("Waypoint set: %s at %.1f, %.1f", m and m.name or "spawn", p.x * 100, p.y * 100))
+end
+
+-- Redraws the world map pins (after an option changed).
+function Map.Refresh()
+    -- Only while the map is open: its zoom data isn't set up before that, and it redraws everything when it opens.
+    if provider and WorldMapFrame and WorldMapFrame:IsShown() then provider:RefreshAllData() end
 end
 
 function Map.Clear()

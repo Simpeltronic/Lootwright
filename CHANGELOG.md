@@ -5,10 +5,13 @@ Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest firs
 ## 0.17.0, not released yet
 
 ### New
+- **Spawns on the minimap, and shaded areas:** the pins for the mob you clicked and for your farm mobs now also show on the minimap around you, and a new, experimental option **Shaded areas instead of pins** (Options > Maps) shades the area around the spawns in smoke grey instead, merging spawns that are close together, with the item's picture in the middle of each area, on the minimap and the world map. Hover a shaded square for the mobs and items; click sets a waypoint. After updating you're asked once which style you prefer (`/if mapstyle` asks again). Turn the minimap part off with "Show spawns on the minimap".
+- **"Job's done!" sound (optional):** Options > Farming has a new setting that plays a short sound when a farm item or recipe reaches its goal. Off by default; `/if sound` plays it so you can check the volume.
 - **Your other characters' stock on the Farm tab:** hover a farm item to see how many your other characters carry, in bags and in the bank (`/if alts` lists the saved characters). Bags are saved as they change; the bank is saved whenever you open it, so it shows "as of" your last visit. The account/warband bank isn't included. If you use Syndicator, Bagnon or a similar bag addon, which already show this on tooltips, Lootwright leaves it out.
 - **Change a farm goal without removing it:** each item and recipe on the Farm tab has an **Edit** button that opens the farm popup with the current goal filled in. Set a new number, make it endless, or stop farming. (The Farm bars are a little shorter to make room.)
 
 ### Changed
+- **A new options window:** `/if options`, the minimap button's right click and the Options button open a window with sections on the left (Maps, Tooltips, Farming, General, About), a description under every setting, On/Off switches, and a search box that looks through all options. The game's Options > AddOns page has a button that opens it.
 
 ### Fixed
 

@@ -17,6 +17,7 @@ Data.lua
 Search.lua
 UI.lua
 Map.lua
+MinimapPins.lua
 Arrow.lua
 Farm.lua
 Alts.lua
