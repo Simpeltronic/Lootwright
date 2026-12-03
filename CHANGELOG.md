@@ -2,6 +2,15 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
+## 0.17.0, not released yet
+
+### New
+- **Change a farm goal without removing it:** each item and recipe on the Farm tab has an **Edit** button that opens the farm popup with the current goal filled in. Set a new number, make it endless, or stop farming. (The Farm bars are a little shorter to make room.)
+
+### Changed
+
+### Fixed
+
 ## 0.16.0, 2 December 2026
 
 ### New

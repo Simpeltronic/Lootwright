@@ -16,7 +16,7 @@ end
 local READY = " |TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t" -- green check mark
 
 -- Bar: what's in your bags in green, then what the bank can cover in a lighter green.
-local BAR_W = 220
+local BAR_W = 200 -- leaves room for the Edit and Remove buttons
 local function setBar(bar, n, goal, fromBank)
     if not goal or goal <= 0 then bar:Hide(); return end
     bar:SetMinMaxValues(0, goal)
@@ -69,6 +69,14 @@ local function initRow(button, d)
             local row = self:GetParent().data
             if row.kind == "recipe" then ns.Farm.RemoveRecipe(row.key) else ns.Farm.Toggle(row.id) end
             ns.UI.OnFarmChanged()
+        end)
+
+        -- Edit: change the goal without removing the item and adding it again (opens the farm popup).
+        button.edit = ns.Theme.Button(button, "Edit", 40, 18)
+        button.edit:SetPoint("RIGHT", button.remove, "LEFT", -4, 0)
+        button.edit:SetScript("OnClick", function(self)
+            local row = self:GetParent()
+            if row.data.id then ns.FarmPopup.Open(row.data.id, row) end
         end)
 
         button:SetScript("OnClick", function(self)
@@ -125,6 +133,14 @@ local function initRow(button, d)
     button.name:SetPoint("LEFT", indent, 0)
     button.name:SetWidth(246 - indent)
     button.remove:SetShown(d.kind ~= "mat")
+    -- Edit button: single items, and recipe groups whose recipe you still know (the popup re-adds that recipe).
+    local canEdit = d.kind ~= "mat" and d.id ~= nil and ns.FarmPopup ~= nil
+    if canEdit and d.kind == "recipe" then
+        local ok, rec = false, nil
+        if ns.Prof then ok, rec = pcall(ns.Prof.RecipeFor, d.id) end
+        canEdit = ok and rec ~= nil
+    end
+    button.edit:SetShown(canEdit)
 
     if d.kind == "recipe" then
         button.name:SetText(d.name)

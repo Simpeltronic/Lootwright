@@ -90,6 +90,7 @@ local function confirm(withGoal)
             -- (one craft can make several items). math.ceil rounds up.
             local makes = math.max(1, tonumber(recipe.makes) or 1)
             ns.ProfUI.FarmRecipe(recipe, math.ceil((goal - have()) / makes), recipeProf)
+            if ns.Farm.IsSingle(itemId) then ns.Farm.Toggle(itemId) end -- the recipe group replaces a plain entry
         else
             ns.Farm.SetGoal(itemId, goal)
         end
@@ -226,7 +227,7 @@ function Popup.Open(id, anchor)
     haveText:SetText("You have |cffffffff" .. have() .. "|r in your bags")
     hint:SetText("")
     -- Start from the current goal if the item is already farmed, else 20 more than you have.
-    local current = ns.Farm.IsSingle(id) and ns.Farm.Goal(id)
+    local current = (ns.Farm.IsSingle(id) and ns.Farm.Goal(id)) or ns.Farm.RecipeTarget(id)
     setAmount(current or (have() + 20))
     stopB:SetShown(ns.Farm.IsSingle(id))
     -- A recipe of a profession you have that makes it (Prof.RecipeFor only looks at yours).

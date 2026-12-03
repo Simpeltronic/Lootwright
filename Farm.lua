@@ -298,6 +298,13 @@ function Farm.AddRecipe(rec, crafts, isVendorOnly, recipeFor)
     checkGoals()
 end
 
+-- The goal of the recipe group that makes this item (a bag count), or nil.
+function Farm.RecipeTarget(itemId)
+    for _, r in pairs(recipes()) do
+        if r.itemId == itemId then return r.target end
+    end
+end
+
 function Farm.RemoveRecipe(key)
     recipes()[key] = nil
     notify()
