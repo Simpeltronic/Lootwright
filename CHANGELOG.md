@@ -2,7 +2,7 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
-## 0.17.0, not released yet
+## 0.17.0, 4 December 2026
 
 ### New
 - **Spawns on the minimap, and shaded areas:** the pins for the mob you clicked and for your farm mobs now also show on the minimap around you, and a new, experimental option **Shaded areas instead of pins** (Options > Maps) shades the area around the spawns in smoke grey instead, merging spawns that are close together, with the item's picture in the middle of each area, on the minimap and the world map. Hover a shaded square for the mobs and items; click sets a waypoint. After updating you're asked once which style you prefer (`/if mapstyle` asks again). Turn the minimap part off with "Show spawns on the minimap".
