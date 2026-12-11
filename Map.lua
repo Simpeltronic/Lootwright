@@ -60,16 +60,20 @@ end
 -- rim (drawn fainter, so the edge fades), src = the spawns shading it, icon/tc = its slice of the item picture }, ... }.
 -- icon = itemId and tc = its slice of the picture.
 -- Every square whose centre is within AREA_YARDS of a spawn, once, so overlapping spawns make one flat patch.
-local areaCache
-function Map.AreaCells()
-    if areaCache and areaCache.pins == pins and areaCache.farm == farmPins then return areaCache.cells end
+local areaCache = {}
+-- small = the minimap's version: a 20-yard radius and 8-yard squares, since the minimap only shows about 66 yards.
+function Map.AreaCells(small)
+    local key = small and "s" or "w"
+    local ac = areaCache[key]
+    if ac and ac.pins == pins and ac.farm == farmPins then return ac.cells end
+    local r, CELL_YARDS = Map.AREA_YARDS, CELL_YARDS
+    if small then r, CELL_YARDS = 20, 8 end
     local cells, seen = {}, {}
     local function add(list, farm)
         for _, p in ipairs(list) do
             local w, h = Map.MapYards(p.mapId)
-            if w and #cells < 3000 then
+            if w and #cells < (small and 12000 or 3000) then
                 local px, py = p.x * w, p.y * h
-                local r = Map.AREA_YARDS
                 for i = math.floor((px - r) / CELL_YARDS), math.floor((px + r) / CELL_YARDS) do
                     for j = math.floor((py - r) / CELL_YARDS), math.floor((py + r) / CELL_YARDS) do
                         local cx, cy = (i + 0.5) * CELL_YARDS, (j + 0.5) * CELL_YARDS
@@ -183,7 +187,7 @@ function Map.AreaCells()
             if not has and itemOf(c) then stamp(c, itemOf(c)) end -- c is the component's best-scoring square
         end
     end
-    areaCache = { pins = pins, farm = farmPins, cells = cells }
+    areaCache[key] = { pins = pins, farm = farmPins, cells = cells }
     return cells
 end
 
@@ -602,8 +606,12 @@ end
 local loginFrame = CreateFrame("Frame")
 loginFrame:RegisterEvent("PLAYER_LOGIN")
 loginFrame:SetScript("OnEvent", function()
-    C_Timer.After(2, function()
+    local tries = 0
+    local function build()
         setup() -- the provider must exist so the pins show when the map opens
+        -- RefreshFarmPins does nothing until QuestieDB is ready; a slow load left the pins empty until the farm list changed
+        if not ns.Data.Available() and tries < 15 then tries = tries + 1; return C_Timer.After(2, build) end
         Map.RefreshFarmPins(true)
-    end)
+    end
+    C_Timer.After(2, build)
 end)

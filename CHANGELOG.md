@@ -2,6 +2,17 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
+## 0.17.1, not released yet
+
+### New
+
+### Changed
+- **Finished goals leave the farm list again.** When you reach a goal, the item or recipe is removed, with the usual message. Gold finished rows still on your list are removed too.
+
+### Fixed
+- **Minimap shaded areas are smaller and lighter:** the minimap now uses small squares with a clear outline and no item picture, since they were too big and bright at that size.
+- **Farm markers after a slow login:** the markers on the map no longer stay empty until you change the farm list when the game data loads slowly.
+
 ## 0.17.0, 4 December 2026
 
 ### New

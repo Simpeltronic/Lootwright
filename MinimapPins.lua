@@ -80,32 +80,22 @@ local function draw()
         if not me then return end
         local ox, oy = (p.x - me.x) * me.w * scale, -(p.y - me.y) * me.h * scale -- east, north on screen
         if facing ~= 0 then ox, oy = ox * cs + oy * sn, -ox * sn + oy * cs end -- a turning minimap puts your heading up
-        if ox * ox + oy * oy > pixels * pixels then return end
+        local lim = area and pixels - p.w * scale / 2 or pixels -- squares must fit inside the circle
+        if ox * ox + oy * oy > lim * lim then return end
 
         n = n + 1
         local it = item(n)
         if area then
             local d = p.w * scale * (facing ~= 0 and 1.15 or 1) -- a turning minimap needs a little extra so squares leave no gaps
-            local a = p.edge and 0.5 or 1 -- the rim is half as strong, so the edge fades out
+            local a = p.edge and 2.5 or 1 -- the rim is stronger than the inside, so the area has a clear outline
             it.disc:Hide()
             it.blob:SetSize(d, d)
             it.blob:SetRotation(facing)
             it.blob:ClearAllPoints()
             it.blob:SetPoint("CENTER", layer, "CENTER", ox, oy)
-            if p.farm then it.blob:SetColorTexture(0.2, 0.21, 0.23, 0.55 * a) else it.blob:SetColorTexture(0.24, 0.21, 0.16, 0.55 * a) end
+            if p.farm then it.blob:SetColorTexture(0.2, 0.21, 0.23, 0.18 * a) else it.blob:SetColorTexture(0.24, 0.21, 0.16, 0.18 * a) end
             it.blob:Show()
-            if p.icon then -- this square's slice of the item picture
-                it.icon:SetSize(d, d)
-                it.icon:SetRotation(facing)
-                it.icon:ClearAllPoints()
-                it.icon:SetPoint("CENTER", layer, "CENTER", ox, oy)
-                it.icon:SetTexture(C_Item.GetItemIconByID(p.icon) or FALLBACK_ICON)
-                it.icon:SetTexCoord(p.tc[1], p.tc[2], p.tc[3], p.tc[4])
-                it.icon:SetAlpha(0.7 * a)
-                it.icon:Show()
-            else
-                it.icon:Hide()
-            end
+            it.icon:Hide() -- item pictures are too big and bright at minimap size
         else
             it.disc:SetTexture(small and DISC_FARM or DISC_TARGET)
             it.disc:SetSize(12, 12)
@@ -123,7 +113,7 @@ local function draw()
     end
 
     if area then
-        for _, c in ipairs(ns.Map.AreaCells()) do place(c) end
+        for _, c in ipairs(ns.Map.AreaCells(true)) do place(c) end
     else
         for _, p in ipairs(pins) do place(p, false, mobItem) end
         for _, p in ipairs(farm) do place(p, true, p.itemId) end
