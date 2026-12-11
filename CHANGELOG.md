@@ -7,6 +7,7 @@ Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest firs
 ### New
 
 ### Changed
+- **Updated drop rates from players:** 22 items on 4 mobs now have rates measured in Forever, from the shared loot of 6 players. Thank you!
 - **Finished goals leave the farm list again.** When you reach a goal, the item or recipe is removed, with the usual message. Gold finished rows still on your list are removed too.
 
 ### Fixed
