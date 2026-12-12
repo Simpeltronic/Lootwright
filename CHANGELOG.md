@@ -2,7 +2,7 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
-## 0.17.1, not released yet
+## 0.17.1, 12 December 2026
 
 ### New
 
