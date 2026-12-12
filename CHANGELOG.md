@@ -2,6 +2,17 @@
 
 Versions follow the rules in `CLAUDE.md` ("Versions and changelog"). Newest first.
 
+## 0.17.2, not released yet
+
+### New
+
+### Changed
+
+### Fixed
+
+### For developers
+- Lootwright now gets QuestieDB through `GetLibQuestieDB`, the way QuestieDB asks addons to, instead of reading the `LibQuestieDB` global that is going away. It falls back to the global for a QuestieDB without that function. Nothing changes for players.
+
 ## 0.17.1, 12 December 2026
 
 ### New

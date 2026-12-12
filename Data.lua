@@ -6,15 +6,26 @@
 -- QuestieDB is the only addon we need. We don't use Questie: its drop-rate rules are copied below
 -- (Phase 6 dependency review, see ROADMAP.md).
 
-local _, ns = ...
+local ADDON, ns = ...
 local Data = {}
 ns.Data = Data
 
 -- The QuestieDB contract version this code was written against (LibQuestieDB.RequireContract).
 Data.CONTRACT = 4
 
+-- QuestieDB hands itself out through GetLibQuestieDB (which also checks the contract); the
+-- LibQuestieDB global is going away, so it is only the fallback for a QuestieDB without that function.
+local found, viaGet, getError
 local function lib()
-    return _G.LibQuestieDB
+    if found then return found end
+    if type(_G.GetLibQuestieDB) == "function" then
+        local ok, L, msg = pcall(_G.GetLibQuestieDB, Data.CONTRACT, ADDON)
+        if ok and L then found, viaGet = L, true return L end
+        getError = tostring(ok and msg or L)
+        return nil
+    end
+    found = _G.LibQuestieDB
+    return found
 end
 
 local contractOk, contractMsg
@@ -23,7 +34,9 @@ function Data.CheckContract()
     if contractOk ~= nil then return contractOk, contractMsg end
     local L = lib()
     if not L then
-        contractOk, contractMsg = false, "QuestieDB is not loaded."
+        contractOk, contractMsg = false, getError or "QuestieDB is not loaded."
+    elseif viaGet then
+        contractOk = true -- GetLibQuestieDB only returns the library when it supports our contract
     elseif type(L.RequireContract) ~= "function" then
         contractOk = true -- older QuestieDB without the check; the API calls below are still guarded
     else
